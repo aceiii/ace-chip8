@@ -12,16 +12,27 @@ add_compile_definitions(TOML_EXCEPTIONS=0)
 
 set(SOURCE_FILES
     src/main.cpp
+    src/app.hpp
     src/app.cpp
+    src/args.hpp
     src/args.cpp
+    src/interpreter.h
     src/interpreter.cpp
+    src/interface.h
     src/interface.cpp
+    src/timer.h
     src/timer.cpp
+    src/random.h
     src/random.cpp
+    src/applog.h
     src/applog.cpp
+    src/screen.h
     src/screen.cpp
+    src/assembly.h
     src/assembly.cpp
+    src/keyboard.h
     src/keyboard.cpp
+    src/sound.h
     src/sound.cpp
     src/toml_impl.cpp
 )
@@ -47,7 +58,6 @@ target_link_libraries(${EXE_NAME} spdlog)
 target_link_libraries(${EXE_NAME} argparse)
 target_link_libraries(${EXE_NAME} expected)
 target_link_libraries(${EXE_NAME} magic_enum)
-# target_link_libraries(${EXE_NAME} raylib)
 target_link_libraries(${EXE_NAME} rlimgui)
 target_link_libraries(${EXE_NAME} nfd)
 target_link_libraries(${EXE_NAME} tomlplusplus::tomlplusplus)
