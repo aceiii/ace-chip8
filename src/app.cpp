@@ -1,6 +1,6 @@
 #include "app.hpp"
 #include <spdlog/spdlog.h>
-#include <magic_enum.hpp>
+#include <magic_enum/magic_enum.hpp>
 
 
 static bool set_logging_level(const std::string &level_name) {
