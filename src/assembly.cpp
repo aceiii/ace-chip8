@@ -12,9 +12,11 @@
 #define ImSnprintf snprintf
 #endif
 
-void AssemblyViewer::initialize(const registers *regs_) {
+AssemblyViewer::AssemblyViewer(const Registers* regs) : regs_{regs} {
+}
+
+void AssemblyViewer::initialize() {
   spdlog::trace("Initializing AssemblyViewer");
-  regs = regs_;
 }
 
 void AssemblyViewer::draw() {
@@ -31,7 +33,7 @@ void AssemblyViewer::draw() {
                         ImGuiWindowFlags_HorizontalScrollbar)) {
     ImGuiStyle &style = ImGui::GetStyle();
 
-    auto line_total_count = static_cast<int>(regs->mem.size() / 2);
+    auto line_total_count = static_cast<int>(regs_->mem.size() / 2);
     float line_height = ImGui::GetTextLineHeight();
 
     ImGuiListClipper clipper;
@@ -46,10 +48,10 @@ void AssemblyViewer::draw() {
     while (clipper.Step()) {
       for (int i = clipper.DisplayStart; i < clipper.DisplayEnd; i += 1) {
         size_t addr = static_cast<uint16_t>(i * 2);
-        bool is_current_line = addr == regs->pc;
+        bool is_current_line = addr == regs_->pc;
 
-        uint8_t hi = regs->mem[addr];
-        uint8_t lo = regs->mem[addr + 1];
+        uint8_t hi = regs_->mem[addr];
+        uint8_t lo = regs_->mem[addr + 1];
 
         bool is_greyed_out = (addr < kRomStartIndex) && (hi == 0 && lo == 0);
 
@@ -88,7 +90,7 @@ void AssemblyViewer::draw() {
     }
 
     if (auto_scroll) {
-      float scroll_y = line_height * static_cast<float>(regs->pc >> 1);
+      float scroll_y = line_height * static_cast<float>(regs_->pc >> 1);
       ImGui::SetScrollY(scroll_y);
     }
 

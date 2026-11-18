@@ -162,8 +162,11 @@ static void serialize_settings(const interface_settings &settings, toml::table &
   file.insert_or_assign("recent_files", recent_files);
 }
 
-Interface::Interface(std::shared_ptr<registers> regs, Interpreter *interpreter)
-    : interpreter{interpreter}, regs(std::move(regs)) {}
+Interface::Interface(Registers* regs, Interpreter *interpreter)
+  : interpreter{interpreter}, regs_{regs},
+    keyboard_ {std::make_unique<Keyboard>(regs)},
+    assembly_ {std::make_unique<AssemblyViewer>(regs)}
+{}
 
 void Interface::initialize() {
   config.settings.reset();
@@ -240,10 +243,9 @@ void Interface::initialize() {
   spdlog::info("Initialized interface");
 
   screen.initialize(kScreenWidth, kScreenHeight, kDefaultScreenPixelSize,
-                    regs->screen.data());
-  assembly.initialize(regs.get());
-
-  keyboard.initialize(regs);
+                    regs_->screen.data());
+  assembly_->initialize();
+  keyboard_->initialize();
 }
 
 bool Interface::update() {
@@ -273,9 +275,9 @@ bool Interface::update() {
     UnloadDroppedFiles(droppedFiles);
   }
 
-  keyboard.update();
+  keyboard_->update();
 
-  bool is_playing = regs->st > 0;
+  bool is_playing = regs_->st > 0;
   sounds.update(is_playing || force_play_all_sounds);
 
   screen.update(screen_settings {
@@ -349,8 +351,8 @@ bool Interface::update() {
             ImGui::Text("v%X", idx);
             ImGui::PopStyleColor();
 
-            ImGui::Text("0x%02x", regs->v[idx]);
-            ImGui::Text("%04d", regs->v[idx]);
+            ImGui::Text("0x%02x", regs_->v[idx]);
+            ImGui::Text("%04d", regs_->v[idx]);
           }
         }
       }
@@ -366,8 +368,8 @@ bool Interface::update() {
           ImGui::Text("PC");
           ImGui::PopStyleColor();
 
-          ImGui::Text("0x%02x", regs->pc);
-          ImGui::Text("%04d", regs->pc);
+          ImGui::Text("0x%02x", regs_->pc);
+          ImGui::Text("%04d", regs_->pc);
         }
 
         ImGui::TableNextColumn();
@@ -376,8 +378,8 @@ bool Interface::update() {
           ImGui::Text("I");
           ImGui::PopStyleColor();
 
-          ImGui::Text("0x%02x", regs->i);
-          ImGui::Text("%04d", regs->i);
+          ImGui::Text("0x%02x", regs_->i);
+          ImGui::Text("%04d", regs_->i);
         }
 
         ImGui::TableNextColumn();
@@ -386,8 +388,8 @@ bool Interface::update() {
           ImGui::Text("DT");
           ImGui::PopStyleColor();
 
-          ImGui::Text("0x%02x", regs->dt);
-          ImGui::Text("%04d", regs->dt);
+          ImGui::Text("0x%02x", regs_->dt);
+          ImGui::Text("%04d", regs_->dt);
         }
 
         ImGui::TableNextColumn();
@@ -396,8 +398,8 @@ bool Interface::update() {
           ImGui::Text("ST");
           ImGui::PopStyleColor();
 
-          ImGui::Text("0x%02x", regs->st);
-          ImGui::Text("%04d", regs->st);
+          ImGui::Text("0x%02x", regs_->st);
+          ImGui::Text("%04d", regs_->st);
         }
       }
       ImGui::EndTable();
@@ -407,10 +409,10 @@ bool Interface::update() {
 
   if (settings.show_misc) {
     if (ImGui::Begin("Miscellaneous", &settings.show_misc)) {
-      ImGui::Text("ST: %04x (%05d)", regs->st, regs->st);
-      ImGui::Text("DT: %04x (%05d)", regs->dt, regs->dt);
-      ImGui::Text("I:  %04x (%05d)", regs->i, regs->i);
-      ImGui::Text("PC: %04x (%05d)", regs->pc, regs->pc);
+      ImGui::Text("ST: %04x (%05d)", regs_->st, regs_->st);
+      ImGui::Text("DT: %04x (%05d)", regs_->dt, regs_->dt);
+      ImGui::Text("I:  %04x (%05d)", regs_->i, regs_->i);
+      ImGui::Text("PC: %04x (%05d)", regs_->pc, regs_->pc);
 
       static float volume = GetMasterVolume() * 100.0f;
       if (ImGui::SliderFloat("Volume", &volume, 0.0f, 100.0f, "%.0f")) {
@@ -420,14 +422,14 @@ bool Interface::update() {
 
       static int sound_val;
       if (ImGui::Button("Play Sound")) {
-        //regs->st = sound_val;
+        //regs_->st = sound_val;
         PlaySound(explode_sound);
       }
       ImGui::SameLine();
       ImGui::SliderInt("##Sound Val", &sound_val, 1, 255);
 
       if (ImGui::Button("Stop Sound")) {
-        regs->st = 0;
+        regs_->st = 0;
       }
 
       if (ImGui::Button("Open file")) {
@@ -440,7 +442,7 @@ bool Interface::update() {
           uint8_t x = random_byte() % kScreenWidth;
           uint8_t y = random_byte() % kScreenHeight;
           int idx = (y * kScreenWidth) + x;
-          regs->screen[idx] = !regs->screen[idx];
+          regs_->screen[idx] = !regs_->screen[idx];
         }
       }
       ImGui::SameLine();
@@ -578,14 +580,14 @@ bool Interface::update() {
 
   if (settings.show_memory) {
     if (ImGui::Begin("Memory", &settings.show_memory)) {
-      mem_editor.DrawContents(regs->mem.data(), regs->mem.size());
+      mem_editor.DrawContents(regs_->mem.data(), regs_->mem.size());
     }
     ImGui::End();
   }
 
   if (settings.show_instructions) {
     if (ImGui::Begin("Instructions", &settings.show_instructions)) {
-      assembly.draw();
+      assembly_->draw();
     }
     ImGui::End();
   }
@@ -599,7 +601,7 @@ bool Interface::update() {
 
   if (settings.show_keyboard) {
     if (ImGui::Begin("Keyboard", &settings.show_keyboard)) {
-      keyboard.draw();
+      keyboard_->draw();
     }
     ImGui::End();
   }
@@ -641,40 +643,40 @@ bool Interface::update() {
   if (settings.show_timers) {
     if (ImGui::Begin("Timer", &settings.show_timers)) {
       ImGui::PushID("dt");
-      float delay_progress = static_cast<float>(regs->dt) / 255.0;
-      ImGui::ProgressBar(delay_progress, ImVec2(0.f, 0.f), std::format("{} / 255", regs->dt).c_str());
+      float delay_progress = static_cast<float>(regs_->dt) / 255.0;
+      ImGui::ProgressBar(delay_progress, ImVec2(0.f, 0.f), std::format("{} / 255", regs_->dt).c_str());
       ImGui::SameLine();
       ImGui::Text("Delay (DT)");
       if (ImGui::Button("Set 0")) {
-        regs->dt = 0;
+        regs_->dt = 0;
       }
       ImGui::SameLine();
       if (ImGui::Button("Set 127")) {
-        regs->dt = 127;
+        regs_->dt = 127;
       }
       ImGui::SameLine();
       if (ImGui::Button("Set 255")) {
-        regs->dt = 255;
+        regs_->dt = 255;
       }
       ImGui::PopID();
 
       ImGui::NewLine();
 
       ImGui::PushID("st");
-      float sound_progress = static_cast<float>(regs->st) / 255.0;
-      ImGui::ProgressBar(sound_progress, ImVec2(0.f, 0.f), std::format("{} / 255", regs->st).c_str());
+      float sound_progress = static_cast<float>(regs_->st) / 255.0;
+      ImGui::ProgressBar(sound_progress, ImVec2(0.f, 0.f), std::format("{} / 255", regs_->st).c_str());
       ImGui::SameLine();
       ImGui::Text("Sound (ST)");
       if (ImGui::Button("Set 0")) {
-        regs->st = 0;
+        regs_->st = 0;
       }
       ImGui::SameLine();
       if (ImGui::Button("Set 127")) {
-        regs->st = 127;
+        regs_->st = 127;
       }
       ImGui::SameLine();
       if (ImGui::Button("Set 255")) {
-        regs->st = 255;
+        regs_->st = 255;
       }
       ImGui::PopID();
     }

@@ -4,7 +4,9 @@
 
 class AssemblyViewer {
 public:
-  void initialize(const registers *regs);
+  AssemblyViewer(const Registers* regs);
+
+  void initialize();
   void draw();
   void cleanup();
 
@@ -12,5 +14,5 @@ private:
   [[nodiscard]] std::string disassembled_instruction(uint16_t instr) const;
   bool auto_scroll = true;
 
-  const registers *regs = nullptr;
+  const Registers* regs_ = nullptr;
 };

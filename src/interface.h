@@ -88,7 +88,7 @@ struct interface_settings {
 
 class Interface {
 public:
-  Interface(std::shared_ptr<registers> regs, Interpreter *interpreter);
+  Interface(Registers* regs, Interpreter *interpreter);
 
   void initialize();
   bool update();
@@ -103,14 +103,14 @@ private:
   void set_window_title(const std::string &string);
 
 private:
-  Interpreter *interpreter;
+  Registers* regs_;
+  Interpreter* interpreter;
   MemoryEditor mem_editor;
   AppLog app_log;
   Screen screen;
-  AssemblyViewer assembly;
-  Keyboard keyboard;
+  std::unique_ptr<AssemblyViewer> assembly_;
+  std::unique_ptr<Keyboard> keyboard_;
   Config<interface_settings> config;
   SoundManager sounds;
   std::vector<uint8_t> rom;
-  std::shared_ptr<registers> regs;
 };

@@ -15,7 +15,7 @@ public:
   int update_play_rate = kDefaultPlayingUpdateRate;
 
 public:
-  explicit Interpreter(std::shared_ptr<registers> regs);
+  explicit Interpreter(Registers* regs);
 
   void initialize();
   void update();
@@ -48,7 +48,7 @@ private:
   double last_update = 0;
   bool playing = false;
 
-  std::shared_ptr<registers> regs;
+  std::shared_ptr<Registers> regs_;
   std::array<bool, kKeyboardSize> key_down{false};
   std::array<bool, kKeyboardSize> key_released{false};
 };

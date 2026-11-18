@@ -17,7 +17,7 @@ public:
 
 private:
   Args args_;
-  std::shared_ptr<registers> regs_;
+  std::shared_ptr<Registers> regs_;
   std::unique_ptr<Interface> interface_;
   std::unique_ptr<Interpreter> interpreter_;
 };

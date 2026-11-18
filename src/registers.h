@@ -16,7 +16,7 @@ const int kScreenWidth = 64;
 const int kScreenHeight = 32;
 const int kScreenPixelCount = kScreenWidth * kScreenHeight;
 
-struct registers {
+struct Registers {
   uint16_t pc = 0;
   uint16_t i = 0;
   uint8_t dt = 0;

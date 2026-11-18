@@ -15,10 +15,10 @@ static bool set_logging_level(const std::string &level_name) {
 App::App(Args&& args): args_{std::move(args)} {
   set_logging_level(args.log_level);
 
-  regs_ = std::make_shared<registers>();
+  regs_ = std::make_shared<Registers>();
 
-  interpreter_ = std::make_unique<Interpreter>(regs_);
-  interface_ = std::make_unique<Interface>(regs_, interpreter_.get());
+  interpreter_ = std::make_unique<Interpreter>(regs_.get());
+  interface_ = std::make_unique<Interface>(regs_.get(), interpreter_.get());
 
   interface_->initialize();
   interpreter_->initialize();
