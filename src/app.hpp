@@ -1,6 +1,5 @@
 #pragma once
 
-#include <memory>
 #include "args.hpp"
 #include "registers.h"
 #include "interface.h"
@@ -17,7 +16,7 @@ public:
 
 private:
   Args args_;
-  std::shared_ptr<Registers> regs_;
-  std::unique_ptr<Interface> interface_;
-  std::unique_ptr<Interpreter> interpreter_;
+  Registers regs_;
+  Interface interface_;
+  Interpreter interpreter_;
 };
