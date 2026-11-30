@@ -12,7 +12,7 @@ struct ScreenSettings {
 class Screen {
 public:
   void initialize(int width, int height, int pixel_size, const bool pixels[]);
-  void update(ScreenSettings settings);
+  void update(const ScreenSettings& settings);
   void draw();
   void cleanup();
 

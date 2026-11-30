@@ -14,7 +14,7 @@ void Screen::initialize(int width, int height, int pixel_size_,
       LoadRenderTexture(screen_width * pixel_size, screen_height * pixel_size);
 }
 
-void Screen::update(ScreenSettings settings) {
+void Screen::update(const ScreenSettings& settings) {
   BeginTextureMode(screen_texture);
   ClearBackground(settings.grid_color);
   for (int y = 0; y < screen_height; y += 1) {
