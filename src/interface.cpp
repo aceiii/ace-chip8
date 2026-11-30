@@ -82,7 +82,7 @@ auto array_color(auto arr, const Color &default_color) -> Color {
   };
 }
 
-static void deserialize_settings(const toml::table &table, interface_settings &settings) {
+static void deserialize_settings(const toml::table &table, InterfaceSettings &settings) {
   settings.window_width = table["window"]["width"].value_or(settings.window_width);
   settings.window_height = table["window"]["height"].value_or(settings.window_height);
   settings.volume = table["audio"]["volume"].value_or(settings.volume);
@@ -117,7 +117,7 @@ static void deserialize_settings(const toml::table &table, interface_settings &s
   }
 }
 
-static void serialize_settings(const interface_settings &settings, toml::table &table) {
+static void serialize_settings(const InterfaceSettings &settings, toml::table &table) {
   toml::table& window = sub_table(table, "window");
   window.insert_or_assign("width", settings.window_width);
   window.insert_or_assign("height", settings.window_height);
@@ -181,7 +181,7 @@ void Interface::initialize() {
     init_dock = false;
   }
 
-  interface_settings &settings = config.settings;
+  InterfaceSettings &settings = config.settings;
 
   NFD_Init();
 
@@ -249,7 +249,7 @@ void Interface::initialize() {
 }
 
 bool Interface::update() {
-  interface_settings &settings = config.settings;
+  InterfaceSettings &settings = config.settings;
 
   if (IsFileDropped()) {
     FilePathList droppedFiles = LoadDroppedFiles();
@@ -280,7 +280,7 @@ bool Interface::update() {
   bool is_playing = regs_->st > 0;
   sounds.update(is_playing || force_play_all_sounds);
 
-  screen.update(screen_settings {
+  screen.update(ScreenSettings {
     .show_grid_lines = settings.show_grid_lines,
     .grid_color = settings.grid_color,
     .pixel_on = settings.pixel_on,
@@ -695,7 +695,7 @@ bool Interface::update() {
 }
 
 void Interface::render_main_menu() {
-  interface_settings &settings = config.settings;
+  InterfaceSettings &settings = config.settings;
 
   if (ImGui::BeginMainMenuBar()) {
     if (ImGui::BeginMenu("File")) {
@@ -789,7 +789,7 @@ void Interface::reset_windows() {
 }
 
 void Interface::cleanup() {
-  interface_settings &settings = config.settings;
+  InterfaceSettings &settings = config.settings;
   settings.window_width = GetScreenWidth();
   settings.window_height = GetScreenHeight();
 

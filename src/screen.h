@@ -2,7 +2,7 @@
 
 #include <raylib.h>
 
-struct screen_settings {
+struct ScreenSettings {
   bool show_grid_lines;
   Color grid_color;
   Color pixel_on;
@@ -12,7 +12,7 @@ struct screen_settings {
 class Screen {
 public:
   void initialize(int width, int height, int pixel_size, const bool pixels[]);
-  void update(screen_settings settings);
+  void update(ScreenSettings settings);
   void draw();
   void cleanup();
 

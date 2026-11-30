@@ -6,7 +6,7 @@
 #include <memory>
 
 
-struct key_mapping {
+struct KeyMapping {
   std::string label;
   int keycode;
   uint8_t key;
@@ -22,5 +22,5 @@ public:
 
 private:
   Registers* regs_;
-  std::vector<key_mapping> mapping;
+  std::vector<KeyMapping> mapping;
 };

@@ -338,7 +338,7 @@ void SoundManager::update(bool play_sound) {
 }
 
 void SoundManager::add_source(std::unique_ptr<SoundSource> source) {
-  sources.push_back(sound_source_pair {
+  sources.push_back(SoundSourcePair {
     std::move(source),
     true,
   });

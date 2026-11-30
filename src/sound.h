@@ -78,7 +78,7 @@ public:
   void remove_source_at(size_t index);
 
 private:
-  struct sound_source_pair {
+  struct SoundSourcePair {
     std::unique_ptr<SoundSource> source;
     bool enable;
   };
@@ -87,5 +87,5 @@ private:
   AudioStream stream;
   std::array<float, kMaxSamplesPerUpdate> samples;
   std::array<short, kMaxSamplesPerUpdate> buffer;
-  std::vector<sound_source_pair> sources;
+  std::vector<SoundSourcePair> sources;
 };

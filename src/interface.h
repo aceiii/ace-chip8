@@ -15,7 +15,7 @@
 #include <raylib.h>
 #include <vector>
 
-struct interface_settings {
+struct InterfaceSettings {
   static constexpr int max_recent_files = 10;
 
   int window_width;
@@ -110,7 +110,7 @@ private:
   Screen screen;
   std::unique_ptr<AssemblyViewer> assembly_;
   std::unique_ptr<Keyboard> keyboard_;
-  Config<interface_settings> config;
+  Config<InterfaceSettings> config;
   SoundManager sounds;
   std::vector<uint8_t> rom;
 };
