@@ -162,26 +162,25 @@ static void serialize_settings(const InterfaceSettings &settings, toml::table &t
   file.insert_or_assign("recent_files", recent_files);
 }
 
-Interface::Interface(Registers* regs, Interpreter *interpreter)
-  : interpreter{interpreter}, regs_{regs},
-    keyboard_ {std::make_unique<Keyboard>(regs)},
-    assembly_ {std::make_unique<AssemblyViewer>(regs)}
-{}
+Interface::Interface(Registers& regs, Interpreter&interpreter)
+  : interpreter_{interpreter}, regs_{regs}
+{
+}
 
 void Interface::initialize() {
-  config.settings.reset();
-  config.settings.window_width = kDefaultWindowWidth;
-  config.settings.window_height = kDefaultWindowHeight;
+  config_.settings.reset();
+  config_.settings.window_width = kDefaultWindowWidth;
+  config_.settings.window_height = kDefaultWindowHeight;
 
-  if (auto result = config.load(kSettingsFile); !result.has_value()) {
+  if (auto result = config_.load(kSettingsFile); !result.has_value()) {
     spdlog::trace("Settings.toml does not exist, using defaults: {}", result.error());
     init_dock = true;
   } else {
-    config.deserialize(deserialize_settings);
+    config_.deserialize(deserialize_settings);
     init_dock = false;
   }
 
-  InterfaceSettings &settings = config.settings;
+  InterfaceSettings &settings = config_.settings;
 
   NFD_Init();
 
@@ -202,8 +201,8 @@ void Interface::initialize() {
 
   explode_sound = LoadSound("res/explode.mp3");
 
-  sounds.initialize();
-  sounds.add_source(std::make_unique<WaveGeneratorSource>());
+  sounds_.initialize();
+  sounds_.add_source(std::make_unique<WaveGeneratorSource>());
 
   if (settings.lock_fps) {
     SetTargetFPS(kDefaultFPS);
@@ -218,7 +217,7 @@ void Interface::initialize() {
   ImGuiIO &io = ImGui::GetIO();
   io.ConfigFlags |= ImGuiConfigFlags_DockingEnable;
 
-  mem_editor.Cols = 8;
+  mem_editor_.Cols = 8;
 
   auto level = spdlog::get_level();
 
@@ -228,7 +227,7 @@ void Interface::initialize() {
       [=, this](const spdlog::details::log_msg &msg) {
         spdlog::memory_buf_t formatted;
         formatter->format(msg, formatted);
-        app_log.add_log(formatted);
+        app_log_.add_log(formatted);
       });
 
   std::vector<spdlog::sink_ptr> sinks;
@@ -242,14 +241,14 @@ void Interface::initialize() {
   spdlog::set_default_logger(logger);
   spdlog::info("Initialized interface");
 
-  screen.initialize(kScreenWidth, kScreenHeight, kDefaultScreenPixelSize,
-                    regs_->screen.data());
-  assembly_->initialize();
-  keyboard_->initialize();
+  screen_.initialize(kScreenWidth, kScreenHeight, kDefaultScreenPixelSize,
+                    regs_.screen.data());
+  assembly_.initialize();
+  keyboard_.initialize();
 }
 
 bool Interface::update() {
-  InterfaceSettings &settings = config.settings;
+  InterfaceSettings &settings = config_.settings;
 
   if (IsFileDropped()) {
     FilePathList droppedFiles = LoadDroppedFiles();
@@ -275,12 +274,12 @@ bool Interface::update() {
     UnloadDroppedFiles(droppedFiles);
   }
 
-  keyboard_->update();
+  keyboard_.update();
 
-  bool is_playing = regs_->st > 0;
-  sounds.update(is_playing || force_play_all_sounds);
+  bool is_playing = regs_.st > 0;
+  sounds_.update(is_playing || force_play_all_sounds);
 
-  screen.update(ScreenSettings {
+  screen_.update(ScreenSettings {
     .show_grid_lines = settings.show_grid_lines,
     .grid_color = settings.grid_color,
     .pixel_on = settings.pixel_on,
@@ -351,8 +350,8 @@ bool Interface::update() {
             ImGui::Text("v%X", idx);
             ImGui::PopStyleColor();
 
-            ImGui::Text("0x%02x", regs_->v[idx]);
-            ImGui::Text("%04d", regs_->v[idx]);
+            ImGui::Text("0x%02x", regs_.v[idx]);
+            ImGui::Text("%04d", regs_.v[idx]);
           }
         }
       }
@@ -368,8 +367,8 @@ bool Interface::update() {
           ImGui::Text("PC");
           ImGui::PopStyleColor();
 
-          ImGui::Text("0x%02x", regs_->pc);
-          ImGui::Text("%04d", regs_->pc);
+          ImGui::Text("0x%02x", regs_.pc);
+          ImGui::Text("%04d", regs_.pc);
         }
 
         ImGui::TableNextColumn();
@@ -378,8 +377,8 @@ bool Interface::update() {
           ImGui::Text("I");
           ImGui::PopStyleColor();
 
-          ImGui::Text("0x%02x", regs_->i);
-          ImGui::Text("%04d", regs_->i);
+          ImGui::Text("0x%02x", regs_.i);
+          ImGui::Text("%04d", regs_.i);
         }
 
         ImGui::TableNextColumn();
@@ -388,8 +387,8 @@ bool Interface::update() {
           ImGui::Text("DT");
           ImGui::PopStyleColor();
 
-          ImGui::Text("0x%02x", regs_->dt);
-          ImGui::Text("%04d", regs_->dt);
+          ImGui::Text("0x%02x", regs_.dt);
+          ImGui::Text("%04d", regs_.dt);
         }
 
         ImGui::TableNextColumn();
@@ -398,8 +397,8 @@ bool Interface::update() {
           ImGui::Text("ST");
           ImGui::PopStyleColor();
 
-          ImGui::Text("0x%02x", regs_->st);
-          ImGui::Text("%04d", regs_->st);
+          ImGui::Text("0x%02x", regs_.st);
+          ImGui::Text("%04d", regs_.st);
         }
       }
       ImGui::EndTable();
@@ -409,10 +408,10 @@ bool Interface::update() {
 
   if (settings.show_misc) {
     if (ImGui::Begin("Miscellaneous", &settings.show_misc)) {
-      ImGui::Text("ST: %04x (%05d)", regs_->st, regs_->st);
-      ImGui::Text("DT: %04x (%05d)", regs_->dt, regs_->dt);
-      ImGui::Text("I:  %04x (%05d)", regs_->i, regs_->i);
-      ImGui::Text("PC: %04x (%05d)", regs_->pc, regs_->pc);
+      ImGui::Text("ST: %04x (%05d)", regs_.st, regs_.st);
+      ImGui::Text("DT: %04x (%05d)", regs_.dt, regs_.dt);
+      ImGui::Text("I:  %04x (%05d)", regs_.i, regs_.i);
+      ImGui::Text("PC: %04x (%05d)", regs_.pc, regs_.pc);
 
       static float volume = GetMasterVolume() * 100.0f;
       if (ImGui::SliderFloat("Volume", &volume, 0.0f, 100.0f, "%.0f")) {
@@ -422,14 +421,14 @@ bool Interface::update() {
 
       static int sound_val;
       if (ImGui::Button("Play Sound")) {
-        //regs_->st = sound_val;
+        //regs_.st = sound_val;
         PlaySound(explode_sound);
       }
       ImGui::SameLine();
       ImGui::SliderInt("##Sound Val", &sound_val, 1, 255);
 
       if (ImGui::Button("Stop Sound")) {
-        regs_->st = 0;
+        regs_.st = 0;
       }
 
       if (ImGui::Button("Open file")) {
@@ -442,7 +441,7 @@ bool Interface::update() {
           uint8_t x = random_byte() % kScreenWidth;
           uint8_t y = random_byte() % kScreenHeight;
           int idx = (y * kScreenWidth) + x;
-          regs_->screen[idx] = !regs_->screen[idx];
+          regs_.screen[idx] = !regs_.screen[idx];
         }
       }
       ImGui::SameLine();
@@ -479,14 +478,14 @@ bool Interface::update() {
       ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, frame_padding);
       ImGui::PushStyleVar(ImGuiStyleVar_FrameRounding, 4.0f);
 
-      bool is_playing = interpreter->is_playing();
+      bool is_playing = interpreter_.is_playing();
 
       if (!rom_loaded || is_playing) {
         push_disabled_btn_flags();
       }
 
       if (ImGui::Button(ICON_FA_PLAY)) {
-        interpreter->play();
+        interpreter_.play();
       }
 
       if (!rom_loaded || is_playing) {
@@ -500,7 +499,7 @@ bool Interface::update() {
       }
 
       if (ImGui::Button(ICON_FA_PAUSE)) {
-        interpreter->stop();
+        interpreter_.stop();
       }
 
       if (!rom_loaded || !is_playing) {
@@ -516,16 +515,16 @@ bool Interface::update() {
       ImGui::PushButtonRepeat(true);
       if (ImGui::Button(ICON_FA_FORWARD_STEP)) {
         spdlog::debug("Single step");
-        interpreter->step();
+        interpreter_.step();
       }
       ImGui::PopButtonRepeat();
 
       ImGui::SameLine();
 
       if (ImGui::Button(ICON_FA_STOP)) {
-        interpreter->stop();
-        interpreter->reset();
-        interpreter->load_rom_bytes(rom);
+        interpreter_.stop();
+        interpreter_.reset();
+        interpreter_.load_rom_bytes(rom_);
       }
 
       if (!rom_loaded) {
@@ -538,14 +537,14 @@ bool Interface::update() {
 
       ImGui::SetNextItemWidth(slider_width);
       ImGui::SetCursorPosY(32);
-      ImGui::SliderInt("IPS", &interpreter->update_play_rate, 10, 3200);
+      ImGui::SliderInt("IPS", &interpreter_.update_play_rate, 10, 3200);
     }
     ImGui::End();
   }
 
   if (settings.show_screen) {
     if (ImGui::Begin("Screen", &settings.show_screen)) {
-      screen.draw();
+      screen_.draw();
     }
     ImGui::End();
   }
@@ -580,28 +579,28 @@ bool Interface::update() {
 
   if (settings.show_memory) {
     if (ImGui::Begin("Memory", &settings.show_memory)) {
-      mem_editor.DrawContents(regs_->mem.data(), regs_->mem.size());
+      mem_editor_.DrawContents(regs_.mem.data(), regs_.mem.size());
     }
     ImGui::End();
   }
 
   if (settings.show_instructions) {
     if (ImGui::Begin("Instructions", &settings.show_instructions)) {
-      assembly_->draw();
+      assembly_.draw();
     }
     ImGui::End();
   }
 
   if (settings.show_logs) {
     if (ImGui::Begin("Logs", &settings.show_logs)) {
-      app_log.draw();
+      app_log_.draw();
     }
     ImGui::End();
   }
 
   if (settings.show_keyboard) {
     if (ImGui::Begin("Keyboard", &settings.show_keyboard)) {
-      keyboard_->draw();
+      keyboard_.draw();
     }
     ImGui::End();
   }
@@ -616,18 +615,18 @@ bool Interface::update() {
       ImGui::Checkbox("Force Play All Sounds", &force_play_all_sounds);
       ImGui::NewLine();
 
-      sounds.render();
+      sounds_.render();
     }
 
     ImGui::NewLine();
 
     if (ImGui::BeginPopup("New Sound")) {
       if (ImGui::Button("Waveform Generator")) {
-        sounds.add_source(std::make_unique<WaveGeneratorSource>());
+        sounds_.add_source(std::make_unique<WaveGeneratorSource>());
         ImGui::CloseCurrentPopup();
       }
       if (ImGui::Button("Wave File")) {
-        sounds.add_source(std::make_unique<WaveFileSource>());
+        sounds_.add_source(std::make_unique<WaveFileSource>());
         ImGui::CloseCurrentPopup();
       }
       ImGui::EndPopup();
@@ -643,40 +642,40 @@ bool Interface::update() {
   if (settings.show_timers) {
     if (ImGui::Begin("Timer", &settings.show_timers)) {
       ImGui::PushID("dt");
-      float delay_progress = static_cast<float>(regs_->dt) / 255.0;
-      ImGui::ProgressBar(delay_progress, ImVec2(0.f, 0.f), std::format("{} / 255", regs_->dt).c_str());
+      float delay_progress = static_cast<float>(regs_.dt) / 255.0;
+      ImGui::ProgressBar(delay_progress, ImVec2(0.f, 0.f), std::format("{} / 255", regs_.dt).c_str());
       ImGui::SameLine();
       ImGui::Text("Delay (DT)");
       if (ImGui::Button("Set 0")) {
-        regs_->dt = 0;
+        regs_.dt = 0;
       }
       ImGui::SameLine();
       if (ImGui::Button("Set 127")) {
-        regs_->dt = 127;
+        regs_.dt = 127;
       }
       ImGui::SameLine();
       if (ImGui::Button("Set 255")) {
-        regs_->dt = 255;
+        regs_.dt = 255;
       }
       ImGui::PopID();
 
       ImGui::NewLine();
 
       ImGui::PushID("st");
-      float sound_progress = static_cast<float>(regs_->st) / 255.0;
-      ImGui::ProgressBar(sound_progress, ImVec2(0.f, 0.f), std::format("{} / 255", regs_->st).c_str());
+      float sound_progress = static_cast<float>(regs_.st) / 255.0;
+      ImGui::ProgressBar(sound_progress, ImVec2(0.f, 0.f), std::format("{} / 255", regs_.st).c_str());
       ImGui::SameLine();
       ImGui::Text("Sound (ST)");
       if (ImGui::Button("Set 0")) {
-        regs_->st = 0;
+        regs_.st = 0;
       }
       ImGui::SameLine();
       if (ImGui::Button("Set 127")) {
-        regs_->st = 127;
+        regs_.st = 127;
       }
       ImGui::SameLine();
       if (ImGui::Button("Set 255")) {
-        regs_->st = 255;
+        regs_.st = 255;
       }
       ImGui::PopID();
     }
@@ -695,7 +694,7 @@ bool Interface::update() {
 }
 
 void Interface::render_main_menu() {
-  InterfaceSettings &settings = config.settings;
+  InterfaceSettings &settings = config_.settings;
 
   if (ImGui::BeginMainMenuBar()) {
     if (ImGui::BeginMenu("File")) {
@@ -728,19 +727,19 @@ void Interface::render_main_menu() {
     if (ImGui::BeginMenu("Emulation")) {
       ImGui::MenuItem("Auto Play", nullptr, &settings.auto_play);
       ImGui::Separator();
-      bool is_playing = interpreter->is_playing();
+      bool is_playing = interpreter_.is_playing();
       if (ImGui::MenuItem("Play", nullptr, false, !is_playing)) {
-        interpreter->play();
+        interpreter_.play();
       }
       if (ImGui::MenuItem("Pause", nullptr, false, is_playing)) {
-        interpreter->stop();
+        interpreter_.stop();
       }
       if (ImGui::MenuItem("Step", nullptr, false, !is_playing)) {
-        interpreter->step();
+        interpreter_.step();
       }
       if (ImGui::MenuItem("Reset", nullptr, false, !is_playing)) {
-        interpreter->reset();
-        interpreter->load_rom_bytes(rom);
+        interpreter_.reset();
+        interpreter_.load_rom_bytes(rom_);
       }
       ImGui::EndMenu();
     }
@@ -783,18 +782,18 @@ void Interface::render_main_menu() {
 }
 
 void Interface::reset_windows() {
-  config.settings.reset();
+  config_.settings.reset();
   init_dock = true;
   SetWindowSize(kDefaultWindowWidth, kDefaultWindowHeight);
 }
 
 void Interface::cleanup() {
-  InterfaceSettings &settings = config.settings;
+  InterfaceSettings &settings = config_.settings;
   settings.window_width = GetScreenWidth();
   settings.window_height = GetScreenHeight();
 
   spdlog::info("Cleaning up interface");
-  sounds.cleanup();
+  sounds_.cleanup();
   rlImGuiShutdown();
   CloseAudioDevice();
   CloseWindow();
@@ -802,11 +801,11 @@ void Interface::cleanup() {
 
   spdlog::info("Saving settings to file");
 
-  if (auto result = config.serialize(serialize_settings); !result.has_value()) {
+  if (auto result = config_.serialize(serialize_settings); !result.has_value()) {
     spdlog::warn("Failed to serialize settings: {}", result.error());
   }
 
-  if (auto result = config.save(kSettingsFile); !result.has_value()) {
+  if (auto result = config_.save(kSettingsFile); !result.has_value()) {
     spdlog::warn("Failed to write settings.toml: {}", result.error());
   }
 }
@@ -836,7 +835,7 @@ void Interface::load_rom(const std::string &filename) {
 
   if (!fs::is_regular_file(rom_path) || !(ext == ".ch8" || ext == ".c8")) {
     spdlog::debug("File does not exist or is not chip8 rom: '{}'", rom_path.string());
-    config.settings.remove_recent_file(rom_path.string());
+    config_.settings.remove_recent_file(rom_path.string());
     return;
   }
 
@@ -850,18 +849,18 @@ void Interface::load_rom(const std::string &filename) {
   }
 
   in.seekg(0, std::ifstream::beg);
-  rom = {std::istreambuf_iterator<char>(in), {}};
+  rom_ = {std::istreambuf_iterator<char>(in), {}};
 
-  interpreter->stop();
-  interpreter->reset();
-  interpreter->load_rom_bytes(rom);
+  interpreter_.stop();
+  interpreter_.reset();
+  interpreter_.load_rom_bytes(rom_);
 
-  if (config.settings.auto_play) {
-    interpreter->play();
+  if (config_.settings.auto_play) {
+    interpreter_.play();
   }
 
   rom_loaded = true;
-  config.settings.add_recent_file(rom_path.string());
+  config_.settings.add_recent_file(rom_path.string());
 }
 
 void Interface::set_window_title(const std::string &title) {

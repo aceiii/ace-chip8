@@ -12,9 +12,8 @@ auto main(int argc, char *argv[]) -> int {
     exit(1);
   }
 
-  App app(std::move(args.value()));
-
-  app.Run();
+  App app{};
+  app.Run(args.value());
 
   spdlog::info("Exiting.");
 

@@ -1,5 +1,7 @@
 #pragma once
 
+#include <memory>
+
 #include "args.hpp"
 #include "registers.h"
 #include "interface.h"
@@ -7,16 +9,10 @@
 
 class App final {
 public:
-  App() = delete;
-
-  explicit App(Args&& args);
-  ~App();
-
-  void Run();
+  void Run(const Args& args);
 
 private:
-  Args args_;
-  Registers regs_;
-  Interface interface_;
-  Interpreter interpreter_;
+  Registers regs_{};
+  Interpreter interpreter_{regs_};
+  Interface interface_{regs_, interpreter_};
 };

@@ -14,13 +14,13 @@ struct KeyMapping {
 
 class Keyboard {
 public:
-  explicit Keyboard(Registers* regs);
+  explicit Keyboard(Registers& regs);
 
   void initialize();
   void update();
   void draw();
 
 private:
-  Registers* regs_;
+  Registers& regs_;
   std::vector<KeyMapping> mapping;
 };

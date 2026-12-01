@@ -88,7 +88,7 @@ struct InterfaceSettings {
 
 class Interface {
 public:
-  Interface(Registers* regs, Interpreter *interpreter);
+  Interface(Registers& regs, Interpreter& interpreter);
 
   void initialize();
   bool update();
@@ -103,14 +103,14 @@ private:
   void set_window_title(const std::string &string);
 
 private:
-  Registers* regs_;
-  Interpreter* interpreter;
-  MemoryEditor mem_editor;
-  AppLog app_log;
-  Screen screen;
-  std::unique_ptr<AssemblyViewer> assembly_;
-  std::unique_ptr<Keyboard> keyboard_;
-  Config<InterfaceSettings> config;
-  SoundManager sounds;
-  std::vector<uint8_t> rom;
+  Registers& regs_;
+  Interpreter& interpreter_;
+  MemoryEditor mem_editor_;
+  AppLog app_log_{};
+  Screen screen_{};
+  AssemblyViewer assembly_{regs_};
+  Keyboard keyboard_{regs_};
+  Config<InterfaceSettings> config_;
+  SoundManager sounds_;
+  std::vector<uint8_t> rom_;
 };

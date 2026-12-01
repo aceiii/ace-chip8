@@ -6,7 +6,7 @@
 #include <imgui_internal.h>
 #include <vector>
 
-Keyboard::Keyboard(Registers* regs) : regs_{regs} {
+Keyboard::Keyboard(Registers& regs) : regs_{regs} {
   mapping.push_back({"1", KEY_ONE, 0x1});
   mapping.push_back({"2", KEY_TWO, 0x2});
   mapping.push_back({"3", KEY_THREE, 0x3});
@@ -33,7 +33,7 @@ void Keyboard::initialize() {
 
 void Keyboard::update() {
   for (auto &m : mapping) {
-    regs_->kbd[m.key] = IsKeyDown(m.keycode);
+    regs_.kbd[m.key] = IsKeyDown(m.keycode);
   }
 }
 
@@ -58,14 +58,14 @@ void Keyboard::draw() {
       ImGui::SameLine();
     }
 
-    bool is_disabled = regs_->kbd[m.key];
+    bool is_disabled = regs_.kbd[m.key];
 
     if (is_disabled) {
       push_disabled_flags();
     }
 
     if (ImGui::Button(m.label.c_str())) {
-      regs_->kbd[m.key];
+      regs_.kbd[m.key];
     }
 
     if (is_disabled) {

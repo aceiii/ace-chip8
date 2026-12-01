@@ -29,7 +29,9 @@ void Screen::update(const ScreenSettings& settings) {
   EndTextureMode();
 }
 
-void Screen::draw() { rlImGuiImageRenderTextureFit(&screen_texture, true); }
+void Screen::draw() {
+  rlImGuiImageRenderTextureFit(&screen_texture, true);
+}
 
 void Screen::cleanup() {
   spdlog::debug("Cleaning up screen");
